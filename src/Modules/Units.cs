@@ -355,11 +355,35 @@ namespace Sill
             catch (Exception e) { Store.Log(e); }
         }
 
+        // Accepts both 1.234.567,89 and 1,234,567.89. Returns null when the separators make no sense.
+        // A single separator is always the decimal point: Swap() feeds results such as "0.125" back into the input.
+        static string NormalizeNum(string s)
+        {
+            int dot = s.LastIndexOf('.'), comma = s.LastIndexOf(',');
+            char group;
+            if (dot >= 0 && comma >= 0) group = dot > comma ? ',' : '.';   // the last one is the decimal point
+            else if (dot != s.IndexOf('.')) group = '.';
+            else if (comma != s.IndexOf(',')) group = ',';
+            else return s.Replace(',', '.');
+
+            char dec = group == '.' ? ',' : '.';
+            int cut = s.IndexOf(dec);
+            string whole = cut < 0 ? s : s.Substring(0, cut);
+            string frac = cut < 0 ? "" : s.Substring(cut + 1);
+            if (frac.IndexOf(group) >= 0 || frac.IndexOf(dec) >= 0) return null;
+
+            string[] parts = whole.Split(group);
+            int lead = parts[0].TrimStart('-', '+').Length;
+            if (lead < 1 || lead > 3) return null;
+            for (int i = 1; i < parts.Length; i++) if (parts[i].Length != 3) return null;
+            return string.Concat(parts) + (cut < 0 ? "" : "." + frac);
+        }
+
         static bool TryNum(string text, out double v)
         {
             v = 0;
-            string s = (text ?? "").Trim().Replace(" ", "").Replace(',', '.');
-            if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return false;
+            string s = NormalizeNum((text ?? "").Trim().Replace(" ", ""));
+            if (s == null || !double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return false;
             return !double.IsNaN(v) && !double.IsInfinity(v);
         }
 
