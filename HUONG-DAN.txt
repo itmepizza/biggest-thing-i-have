@@ -1,0 +1,27 @@
+Sill Media Bridge v1.1.0 (Đa tab + Synced Lyrics cho YouTube / YouTube Music / Spotify Web)
+=================================================================================================
+Token đồng bộ giữa extension và app (nhớ Reload extension sau khi đổi tên):
+  sill_3b93cb8df2ff6e54339d09a62f4ef2f1
+
+Có gì mới trong v1.1.0:
+- manifest.json: đổi run_at sang document_start (giữ nguyên permissions, không đổi ID extension)
+- Spotify Web (open.spotify.com):
+  + Bọc cả window.fetch và XMLHttpRequest để bắt JSON /color-lyrics/ (LINE_SYNCED -> TimeMs + Text).
+  + Khớp trackId / dòng đầu tiên trên DOM để tránh dính lời bài Spotify tải trước.
+  + Fallback đọc DOM + nhận diện chỉ số dòng đang sáng (activeIdx) qua POST /lyrics-idx.
+- YouTube Music (music.youtube.com):
+  + Gọi same-origin youtubei/v1/next -> browse (WEB_REMIX) trước.
+  + Nếu chỉ có lời thường hoặc rỗng, tự nhờ BrowserBridge.cs gọi client ANDROID_MUSIC để lấy timedLyricsData.
+- YouTube thường (www.youtube.com):
+  + Gửi videoId sang BrowserBridge.cs -> hỏi music.youtube.com/youtubei (next -> browse ANDROID_MUSIC).
+- BrowserBridge.cs (thuần C# 5, KHÔNG cần thêm DLL):
+  + Tích hợp sẵn MiniJson + UrlDecodeUtf8 (tránh giới hạn 65KB của Uri.UnescapeDataString) + Access-Control-Allow-Private-Network: true.
+  + Không cho bản plain ghi đè ngược lên bản synced cùng bài.
+  + Nếu YouTube thay đổi phiên bản client, chỉ cần sửa hằng số AndroidMusicClientVersion ở đầu BrowserBridge.cs.
+
+Các bước cập nhật:
+1. Tắt Sill.exe đang chạy.
+2. Ghi đè thư mục ext\ và file src\Modules\BrowserBridge.cs vào C:\Users\ADMIN\biggest-thing-i-have\
+3. Nối GetLyrics(...) + GetTab(...) vào Music.cs (theo hướng dẫn trong chat).
+4. Build lại: .\build.ps1 -Out .\bin\Sill.exe rồi mở Sill.exe.
+5. Vào edge://extensions -> bấm nút Reload trên thẻ Sill Media Bridge -> nhấn F5 ở các tab Spotify / YouTube / YouTube Music đang mở.

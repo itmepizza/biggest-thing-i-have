@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Sill Media Bridge",
+  "version": "1.1.0",
+  "description": "Đồng bộ nhiều tab nhạc và lời bài hát theo giờ (Spotify Web, YouTube Music, YouTube, SoundCloud) sang ứng dụng Sill.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:47891/*",
+    "https://api.spotify.com/*",
+    "https://spclient.wg.spotify.com/*",
+    "https://open.spotify.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*",
+        "https://www.youtube.com/*",
+        "https://soundcloud.com/*"
+      ],
+      "js": [
+        "main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*",
+        "https://www.youtube.com/*",
+        "https://soundcloud.com/*"
+      ],
+      "js": [
+        "relay.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
