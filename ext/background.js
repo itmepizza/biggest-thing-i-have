@@ -55,15 +55,30 @@
     }
   }
 
+  // Template den tu trang web nen khong tin duoc: chi gui token toi dung API loi bai hat cua Spotify.
+  function safeTpl(tpl) {
+    try {
+      var s = String(tpl || "");
+      var u = new URL(s);
+      if (u.origin === "https://spclient.wg.spotify.com" &&
+          u.pathname.indexOf("/color-lyrics/") === 0 &&
+          s.indexOf("{TRACK_ID}") >= 0) return s;
+    } catch (_) {}
+    return SP_COLOR_TPL;
+  }
+
+  function isSpotifySender(sender) {
+    try { return new URL(sender.url).origin === "https://open.spotify.com"; }
+    catch (_) { return false; }
+  }
+
   function saveSpotifyAuth(d) {
     if (!d || !d.headers || !d.headers.authorization) return;
     var h = {};
     safeHeaders(d.headers, h);
     if (!h.authorization) return;
-    var tpl = (d.tpl && String(d.tpl).indexOf("{TRACK_ID}") >= 0) ? String(d.tpl) : SP_COLOR_TPL;
-    if (spTemplate && spTemplate.tpl && spTemplate.tpl !== SP_COLOR_TPL && tpl === SP_COLOR_TPL) {
-      tpl = spTemplate.tpl;
-    }
+    var tpl = safeTpl(d.tpl);
+    if (spTemplate && tpl === SP_COLOR_TPL) tpl = safeTpl(spTemplate.tpl);
     spTemplate = { tpl: tpl, headers: h, credentials: d.credentials ? String(d.credentials) : "" };
     persistTemplate();
   }
@@ -194,7 +209,8 @@
   }
 
   function fetchColorForTrack(tid) {
-    var tpl = (spTemplate && spTemplate.tpl && spTemplate.tpl.indexOf("{TRACK_ID}") >= 0) ? spTemplate.tpl : SP_COLOR_TPL;
+    // Kiem tra lai o day vi template cu trong storage co the da bi ghi tu ban truoc
+    var tpl = safeTpl(spTemplate && spTemplate.tpl);
     var url = tpl.replace("{TRACK_ID}", encodeURIComponent(tid));
     return spotifyFetch(url, false).then(function (resp) {
       if (!resp) return null;
@@ -248,7 +264,7 @@
     }
 
     if (msg.type === "spotify-auth") {
-      saveSpotifyAuth(msg.data || null);
+      if (isSpotifySender(sender)) saveSpotifyAuth(msg.data || null);
       return;
     }
 
