@@ -18,6 +18,7 @@ namespace Sill
         public override string Title { get { return "Drop"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 85; } }
+        public override string Keywords { get { return "gửi file điện thoại chuyển"; } }
 
         readonly List<string> files = new List<string>();
         readonly Random rng = new Random();
@@ -39,16 +40,16 @@ namespace Sill
             ipText.HorizontalAlignment = HorizontalAlignment.Center;
             ipText.Margin = new Thickness(0, 6, 0, 0);
 
-            pinText = UI.T("", 16, UI.Primary, true);
+            pinText = UI.T("", 16, UI.Text, true);
             NewPin();
-            var pinRow = UI.Row(pinText, UI.Pad(UI.Btn("Đổi PIN", NewPin), 10, 0, 0, 0));
+            var pinRow = UI.Row(pinText, UI.Pad(UI.Ghost("Đổi", NewPin), 10, 0, 0, 0));
 
             var left = UI.CardBox(UI.Col(qrBox, ipText, UI.Pad(pinRow, 0, 6, 0, 0)), "Kết nối");
             left.Margin = new Thickness(0, 0, 8, 0);
 
             tabSend = UI.Btn("Gửi sang điện thoại", delegate { ShowTab(true); });
             tabRecv = UI.Btn("Nhận từ điện thoại", delegate { ShowTab(false); });
-            var tabs = UI.Pad(UI.Row(tabSend, UI.Pad(tabRecv, 6, 0, 0, 0)), 0, 0, 0, 8);
+            var tabs = UI.Pad(UI.Segment(tabSend, tabRecv), 0, 0, 0, 10);
 
             sendPanel = BuildSend();
             recvPanel = BuildRecv();
@@ -125,9 +126,7 @@ namespace Sill
 
         static void MarkTab(Button b, bool on)
         {
-            b.Background = on ? UI.Primary : UI.Card2;
-            b.Foreground = on ? UI.OnPrimary : UI.Text;
-            b.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+            UI.Mark(b, on);
         }
 
         void OnDragOver(object sender, DragEventArgs e)

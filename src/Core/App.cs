@@ -68,6 +68,8 @@ namespace Sill
             int wait;
             if (args.Length == 5 && args[1] == "--shot" && int.TryParse(args[4], out wait)) Notch.ShotOne(args[2], args[3], wait);
 
+            // Quitting while a menu is open: WPF would destroy the window that still holds the mouse and never return.
+            app.Exit += delegate { System.Windows.Input.Mouse.Capture(null); };
             app.Run();
             tray.Visible = false;
             GC.KeepAlive(mutex);

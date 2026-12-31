@@ -105,6 +105,8 @@ namespace Sill
         public override string Title { get { return "Clipboard"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 60; } }
+        public override string Keywords { get { return "bộ nhớ tạm chép dán copy"; } }
+        public override bool HomeEmpty { get { return !items.Any(c => c.Kind == "text"); } }
         public override string Subtitle { get { return items.Count == 0 ? "" : items.Count + " mục"; } }
 
         // ---------- lifetime ----------
@@ -495,17 +497,16 @@ namespace Sill
 
         public override FrameworkElement CreateView()
         {
-            var chipRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             foreach (var f in new[] { new[] { "all", "Tất cả" }, new[] { "text", "Text" }, new[] { "image", "Ảnh" }, new[] { "link", "Link" } })
             {
                 var key = f[0];
                 var b = UI.Btn(f[1], delegate { filter = key; Refresh(); });
-                b.Padding = new Thickness(10, 3, 10, 3); b.FontSize = 12; b.Margin = new Thickness(0, 0, 4, 0); b.Tag = key;
-                chips.Add(b); chipRow.Children.Add(b);
+                b.Tag = key;
+                chips.Add(b);
             }
             var clear = UI.IconBtn("", "Xóa hết (giữ mục đã ghim)", ClearAll);
             var top = new DockPanel();
-            DockPanel.SetDock(clear, Dock.Right); top.Children.Add(clear); top.Children.Add(chipRow);
+            DockPanel.SetDock(clear, Dock.Right); top.Children.Add(clear); top.Children.Add(UI.Segment(chips.ToArray()));
 
             search = UI.Input("Tìm trong clipboard...");
             search.Margin = new Thickness(0, 6, 0, 6);
@@ -574,8 +575,7 @@ namespace Sill
             foreach (var b in chips)
             {
                 bool on = (string)b.Tag == filter;
-                b.Background = on ? UI.Primary : UI.Card2;
-                b.Foreground = on ? UI.OnPrimary : UI.Text;
+                UI.Mark(b, on);
             }
             var q = search.Text.Trim();
             var view = items.Where(c => Match(c, q)).OrderByDescending(c => c.Pinned).ThenByDescending(c => c.Time).ToList();
@@ -658,8 +658,8 @@ namespace Sill
                 meta = "Ảnh " + c.W + "×" + c.H + " · " + (c.Size / 1024.0).ToString("0") + " KB · " + Ago(c.Time);
             }
             var copy = UI.Btn("Copy", delegate { Copy(c); }, true);
-            var pin = UI.Btn(c.Pinned ? "Bỏ ghim" : "Ghim", delegate { TogglePin(c); });
-            var del = UI.Btn("Xóa", delegate { Delete(c); }); del.Foreground = UI.Danger;
+            var pin = UI.Ghost(c.Pinned ? "Bỏ ghim" : "Ghim", delegate { TogglePin(c); });
+            var del = UI.Ghost("Xóa", delegate { Delete(c); }); del.Foreground = UI.Danger;
             pin.Margin = new Thickness(6, 0, 6, 0);
             var buttons = UI.Row(copy, pin, del);
             var metaTb = UI.T(meta, 11, UI.Muted);

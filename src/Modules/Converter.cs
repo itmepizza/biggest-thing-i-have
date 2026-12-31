@@ -43,6 +43,7 @@ namespace Sill
         public override string Title { get { return "File Converter"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 90; } }
+        public override string Keywords { get { return "đổi file ảnh chuyển định dạng jpg png pdf"; } }
 
         public override void Start()
         {
@@ -61,7 +62,7 @@ namespace Sill
             info.TextWrapping = TextWrapping.Wrap;
 
             var pick = UI.Btn("Chọn file", PickFiles, true);
-            var clear = UI.Btn("Xóa hết", ClearAll);
+            clear = UI.Ghost("Xóa hết", ClearAll);
             clear.Margin = new Thickness(6, 0, 0, 0);
             var leftTop = UI.Row(pick, clear);
             leftTop.Margin = new Thickness(0, 0, 0, 8);
@@ -80,7 +81,7 @@ namespace Sill
             quality = new Slider { Minimum = 50, Maximum = 100, Value = 85, TickFrequency = 5, IsSnapToTickEnabled = true, MinWidth = 120 };
             qLabel = UI.T("Chất lượng 85", 12, UI.Muted);
             quality.ValueChanged += delegate { qLabel.Text = "Chất lượng " + ((int)quality.Value).ToString(Inv); };
-            qRow = UI.Cols("100,*", qLabel, quality);
+            qRow = UI.Pad(UI.Cols("100,*", qLabel, quality), 0, 8);
             go = UI.Btn("Chuyển 0 file", StartConvert, true);
             prog = new ProgressBar { Height = 6, Visibility = Visibility.Collapsed, Foreground = UI.Primary, Background = UI.Card2, BorderThickness = new Thickness(0) };
             result = UI.T("", 12, UI.Muted);
@@ -88,7 +89,7 @@ namespace Sill
 
             var right = UI.Col(
                 Label("Định dạng đích"), ToggleRow(fmtBtns),
-                Label("Chất lượng"), qRow,
+                qRow,
                 Label("Kích thước"), ToggleRow(resBtns),
                 UI.Pad(go, 0, 10),
                 prog, result);
@@ -114,7 +115,7 @@ namespace Sill
 
         static TextBlock Label(string s)
         {
-            var t = UI.T(s.ToUpperInvariant(), 11, UI.Muted);
+            var t = UI.T(s, 12, UI.Muted);
             t.Margin = new Thickness(0, 8, 0, 4);
             return t;
         }
@@ -126,28 +127,21 @@ namespace Sill
             {
                 int k = i;
                 bs[i] = UI.Btn(names[i], delegate { pick(k); });
-                bs[i].Padding = new Thickness(8, 5, 8, 5);
-                bs[i].Margin = new Thickness(0, 0, 4, 0);
             }
             return bs;
         }
 
         static UIElement ToggleRow(Button[] bs)
         {
-            var w = new WrapPanel();
-            foreach (var b in bs) w.Children.Add(b);
-            return w;
+            return UI.Segment(bs);
         }
 
         static void Mark(Button[] bs, int sel)
         {
-            for (int i = 0; i < bs.Length; i++)
-            {
-                bool on = i == sel;
-                bs[i].Background = on ? UI.Primary : UI.Card2;
-                bs[i].Foreground = on ? UI.OnPrimary : UI.Text;
-            }
+            for (int i = 0; i < bs.Length; i++) UI.Mark(bs[i], i == sel);
         }
+
+        Button clear;
 
         // refresh all dependent UI state
         void Sync()
@@ -155,8 +149,9 @@ namespace Sill
             Mark(fmtBtns, fmt);
             Mark(resBtns, res);
             qRow.Visibility = (fmt == 0 || fmt == 3) ? Visibility.Visible : Visibility.Collapsed;
-            go.Content = "Chuyển " + items.Count.ToString(Inv) + " file";
+            go.Content = items.Count == 0 ? "Chuyển file" : "Chuyển " + items.Count.ToString(Inv) + " file";
             go.IsEnabled = !busy && items.Count > 0;
+            clear.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             emptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 

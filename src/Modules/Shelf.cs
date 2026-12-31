@@ -19,12 +19,14 @@ namespace Sill
         static readonly Dictionary<string, BitmapSource> icons = new Dictionary<string, BitmapSource>(StringComparer.OrdinalIgnoreCase);
 
         List<string> paths = new List<string>();
-        ListBox list; FrameworkElement emptyBox; Border root; Button copyAllBtn, clearBtn;
+        ListBox list; FrameworkElement emptyBox; Border root; Button copyAllBtn, clearBtn; TextBlock hintText;
         Point dragStart; ListBoxItem pressed; bool pressInButton, deferSelect, draggingOut;
 
         public override string Title { get { return "File Shelf"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 80; } }
+        public override string Keywords { get { return "kệ file để tạm"; } }
+        public override bool HomeEmpty { get { return paths.Count == 0; } }
         public override string Subtitle { get { return paths.Count == 0 ? "" : paths.Count + "/" + Max + " file"; } }
 
         public override void Start()
@@ -41,10 +43,10 @@ namespace Sill
         {
             var hint = UI.T("Thả file/thư mục vào đây · kéo ra để dùng · nhấp đúp để mở", 12, UI.Muted);
             var pick = UI.Btn("Chọn file", Pick, true);
-            copyAllBtn = UI.Btn("Chép tất cả", CopyAll);
-            clearBtn = UI.Btn("Xóa hết", ClearAll);
-            copyAllBtn.Margin = new Thickness(6, 0, 6, 0);
-            var bar = UI.Cols("*,auto", hint, UI.Row(pick, copyAllBtn, clearBtn));
+            copyAllBtn = UI.Ghost("Chép tất cả", CopyAll);
+            clearBtn = UI.Ghost("Xóa hết", ClearAll);
+            hintText = hint;
+            var bar = UI.Cols("*,auto", hint, UI.Row(copyAllBtn, clearBtn, UI.Pad(pick, 6)));
             bar.Margin = new Thickness(0, 0, 0, 8);
 
             list = new ListBox { SelectionMode = SelectionMode.Extended };
@@ -221,7 +223,7 @@ namespace Sill
             list.Items.Clear();
             for (int i = paths.Count - 1; i >= 0; i--) list.Items.Add(Tile(paths[i]));
             emptyBox.Visibility = paths.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            copyAllBtn.IsEnabled = clearBtn.IsEnabled = paths.Count > 0;
+            copyAllBtn.Visibility = clearBtn.Visibility = hintText.Visibility = paths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         ListBoxItem Tile(string p)
@@ -256,10 +258,10 @@ namespace Sill
             var rm = UI.IconBtn("", "Bỏ khỏi kệ", delegate { Remove(path); });
             rm.MinWidth = 22; rm.MinHeight = 22; rm.Padding = new Thickness(3);
             rm.HorizontalAlignment = HorizontalAlignment.Right; rm.VerticalAlignment = VerticalAlignment.Top;
-            rm.Opacity = 0.7;
 
-            var g = new Grid { Width = 104, Height = 96 };
+            var g = new Grid { Width = 104, Height = 96, Background = Brushes.Transparent };
             g.Children.Add(stack); g.Children.Add(rm);
+            UI.RevealOnHover(g, rm);
             return new ListBoxItem { Content = g, Tag = p, ToolTip = exists ? p : p + "\n(không còn tồn tại)" };
         }
 

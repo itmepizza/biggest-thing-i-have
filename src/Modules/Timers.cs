@@ -36,7 +36,8 @@ namespace Sill
         DateTime nextRemind;
         DispatcherTimer timer;
 
-        ListBox list;
+        readonly Button[] modeBtns = new Button[4];
+        bool editing;   // Pomodoro lengths are set once, so their steppers stay hidden until asked for
         Button mainBtn;
         TextBlock timeTx, subTx;
         Path arc, track;
@@ -45,6 +46,8 @@ namespace Sill
         public override string Title { get { return "Timers"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 30; } }
+        public override string Keywords { get { return "hẹn giờ pomodoro đếm ngược bấm giờ uống nước"; } }
+        public override bool HomeEmpty { get { return !pomo.Running && !cd.Running && !sw.Running && s.WaterCount == 0; } }
 
         public override void Start()
         {
@@ -231,14 +234,11 @@ namespace Sill
         // ---------- view ----------
         public override FrameworkElement CreateView()
         {
-            list = new ListBox();
-            foreach (var n in Modes) list.Items.Add(UI.T(n, 13));
-            list.SelectedIndex = mode;
-            list.SelectionChanged += delegate
+            for (int i = 0; i < Modes.Length; i++)
             {
-                if (list.SelectedIndex < 0) return;
-                mode = list.SelectedIndex; Retune(); BuildControls(); Refresh();
-            };
+                int k = i;
+                modeBtns[i] = UI.Btn(Modes[i], delegate { mode = k; editing = false; Retune(); BuildControls(); Refresh(); });
+            }
 
             track = new Path { Stroke = UI.Line, StrokeThickness = 8, Data = new EllipseGeometry(new Point(80, 80), 72, 72) };
             arc = new Path { StrokeThickness = 8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
@@ -251,7 +251,7 @@ namespace Sill
             centre.Children.Add(txt);
 
             ctlHost = new Border { Margin = new Thickness(0, 0, 4, 0) };
-            var root = UI.Cols("150,*,250", UI.Pad(list, 4, 4, 4, 4), centre, ctlHost);
+            var root = UI.Rows("auto,*", UI.Segment(modeBtns), UI.Cols("*,*", centre, UI.Pad(ctlHost, 0, 0, 60)));
             BuildControls(); Refresh();
             return root;
         }
@@ -336,16 +336,24 @@ namespace Sill
         void BuildControls()
         {
             if (ctlHost == null) return;
+            for (int i = 0; i < modeBtns.Length; i++) UI.Mark(modeBtns[i], i == mode);
             var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             mainBtn = null;
             int m = mode;
-            if (m == 0)
+            if (m == 0 && !editing)
+            {
+                p.Children.Add(UI.T(s.Focus + " phút tập trung", 16, UI.Text, true));
+                var plan = UI.T("Nghỉ " + s.Short + " phút, nghỉ dài " + s.Long + " phút sau " + s.Cycles + " phiên", 12, UI.Muted);
+                plan.TextWrapping = TextWrapping.Wrap; plan.Margin = new Thickness(0, 3, 0, 16);
+                p.Children.Add(plan);
+            }
+            else if (m == 0)
             {
                 p.Children.Add(Step("Tập trung", delegate { return s.Focus; }, delegate(int v) { s.Focus = v; }, 1, 90, 1, Min));
                 p.Children.Add(Step("Nghỉ ngắn", delegate { return s.Short; }, delegate(int v) { s.Short = v; }, 1, 30, 1, Min));
                 p.Children.Add(Step("Nghỉ dài", delegate { return s.Long; }, delegate(int v) { s.Long = v; }, 1, 60, 1, Min));
                 p.Children.Add(Step("Số chu kỳ", delegate { return s.Cycles; }, delegate(int v) { s.Cycles = v; }, 1, 10, 1, delegate(int v) { return v.ToString(); }));
-                var cb = new CheckBox { Content = "Tự chạy phiên tiếp", IsChecked = s.Auto, Margin = new Thickness(0, 4, 0, 8) };
+                var cb = new CheckBox { Content = "Tự chạy phiên tiếp", IsChecked = s.Auto, Margin = new Thickness(0, 4, 0, 12) };
                 cb.Click += delegate { s.Auto = cb.IsChecked == true; Save(); };
                 p.Children.Add(cb);
             }
@@ -356,7 +364,7 @@ namespace Sill
                 foreach (int pm in new int[] { 5, 10, 15, 30, 60 })
                 {
                     int q = pm;
-                    var b = UI.Btn(q + "'", delegate { s.CdMin = q; Changed(); });
+                    var b = UI.Ghost(q + "'", delegate { s.CdMin = q; Changed(); });
                     b.Margin = new Thickness(0, 0, 4, 0); b.Padding = new Thickness(8, 4, 8, 4);
                     presets.Children.Add(b);
                 }
@@ -380,6 +388,7 @@ namespace Sill
                 mainBtn.MinWidth = 100;
                 var row = UI.Row(mainBtn, UI.Pad(UI.IconBtn("", "Đặt lại", delegate { Reset(m); }), 6));
                 if (m == 0) row.Children.Add(UI.IconBtn("", "Bỏ qua phiên", delegate { Skip(); }));
+                if (m == 0) row.Children.Add(UI.Ghost(editing ? "Xong" : "Tùy chỉnh", delegate { editing = !editing; BuildControls(); Refresh(); }));
                 p.Children.Add(row);
             }
             ctlHost.Child = UI.Scroll(p);

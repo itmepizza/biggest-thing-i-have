@@ -73,6 +73,8 @@ namespace Sill
         public override string Title { get { return "AI Coding"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 140; } }
+        public override string Keywords { get { return "token claude lập trình"; } }
+        public override bool HomeEmpty { get { return last == null || !last.HasData; } }
 
         // Implemented by an optional partial companion (e.g. AiCoding.OpenCode.cs).
         partial void ScanOpenCode(int cutoffDay, List<Agg> aggs, List<SessRef> sess, ref bool exists);
@@ -85,7 +87,7 @@ namespace Sill
             empty = UI.T("Chưa thấy log AI coding", 14, UI.Muted);
             empty.HorizontalAlignment = HorizontalAlignment.Center; empty.Visibility = Visibility.Collapsed;
             statusTx = UI.T("Đang quét...", 11, UI.Muted);
-            var root = new Grid();
+            var root = new Grid { Margin = new Thickness(-4) };   // the cards carry their own gap
             root.Children.Add(content); root.Children.Add(empty);
             todayHost.Child = UI.CardBox(statusTx, "Hôm nay");
             return root;

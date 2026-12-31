@@ -35,6 +35,8 @@ namespace Sill
         public override string Title { get { return "Message"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 120; } }
+        public override string Keywords { get { return "tin nhắn chữ trên notch"; } }
+        public override bool HomeEmpty { get { return cfg.Recent.Count == 0; } }
 
         public override void Start()
         {
@@ -53,13 +55,13 @@ namespace Sill
             input.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) Show(); };
             counter = UI.T("", 11, UI.Muted); counter.HorizontalAlignment = HorizontalAlignment.Right;
 
-            var swRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 10) };
+            var swRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 16) };
             for (int i = 0; i < cols.Length; i++)
             {
                 int k = i;
                 var sw = new Border
                 {
-                    Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = cols[i], Cursor = Cursors.Hand,
+                    Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Background = cols[i], Cursor = Cursors.Hand,
                     Margin = new Thickness(0, 0, 8, 0), ToolTip = ColNames[i]
                 };
                 System.Windows.Automation.AutomationProperties.SetName(sw, ColNames[i]);
@@ -67,20 +69,20 @@ namespace Sill
                 swatches[i] = sw; swRow.Children.Add(sw);
             }
 
-            var durRow = new WrapPanel { Margin = new Thickness(0, 4, 0, 10) };
             for (int i = 0; i < Secs.Length; i++)
             {
                 int k = i;
                 var b = UI.Btn(DurNames[i], delegate { cfg.Dur = k; Paint(); Save(); });
-                b.Margin = new Thickness(0, 0, 6, 4); b.Padding = new Thickness(10, 5, 10, 5);
-                durBtns[i] = b; durRow.Children.Add(b);
+                durBtns[i] = b;
             }
+            var durRow = UI.Segment(durBtns);
+            durRow.Margin = new Thickness(0, 6, 0, 18);
 
             status = UI.T("", 12, UI.Muted); status.Margin = new Thickness(10, 0, 0, 0);
-            var actions = UI.Row(UI.Btn("Hiện", Show, true), UI.Pad(UI.Btn("Tắt", Clear), 8), status);
+            var actions = UI.Row(UI.Btn("Hiện trên notch", Show, true), UI.Pad(UI.Ghost("Tắt", Clear), 4), status);
 
-            var left = UI.Col(input, counter, UI.T("Màu", 11, UI.Muted), swRow, UI.T("Thời gian hiện", 11, UI.Muted), durRow, actions);
-            left.Margin = new Thickness(4, 4, 12, 4);
+            var left = UI.Col(input, counter, UI.T("Màu", 12, UI.Muted), swRow, UI.T("Thời gian hiện", 12, UI.Muted), durRow, actions);
+            left.Margin = new Thickness(0, 0, 16, 0);
 
             previewTx = UI.T("", 13, cols[0]);
             previewTx.HorizontalAlignment = HorizontalAlignment.Center;
@@ -96,7 +98,7 @@ namespace Sill
             recentCard.Margin = new Thickness(0, 8, 0, 0);
             recentCard.Height = 130;
             var right = UI.Col(previewCard, recentCard);
-            right.Margin = new Thickness(0, 4, 4, 4);
+
 
             var root = UI.Cols("*,300", left, right);
             Paint(); UpdatePreview(); BuildChips();
@@ -112,8 +114,7 @@ namespace Sill
             for (int i = 0; i < durBtns.Length; i++)
             {
                 bool on = i == cfg.Dur;
-                durBtns[i].Background = on ? UI.Primary : UI.Card2;
-                durBtns[i].Foreground = on ? UI.OnPrimary : UI.Text;
+                UI.Mark(durBtns[i], on);
             }
             previewTx.Foreground = cols[cfg.Color];
         }

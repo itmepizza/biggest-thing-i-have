@@ -42,6 +42,8 @@ namespace Sill
         public override string Icon { get { return ""; } }
         public override string Subtitle { get { return "Lịch & nhắc việc"; } }
         public override int Order { get { return 40; } }
+        public override string Keywords { get { return "lịch sự kiện nhắc việc"; } }
+        public override bool HomeEmpty { get { Ensure(); string cd; return NextEvent(DateTime.Now, out cd) == null; } }
 
         // ---- helpers ----
         static DateTime Monday(DateTime d) { return d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7)); }
@@ -251,16 +253,18 @@ namespace Sill
         {
             Ensure();
             nextText = UI.T("", 13, UI.Accent, true);
-            weekLabel = UI.T("", 12, UI.Muted); weekLabel.Margin = new Thickness(8, 0, 0, 0);
-            googleBtn = UI.Btn("", OnGoogle);
-            signOutBtn = UI.Btn("Ngắt", delegate { GoogleAuth.SignOut(); data.Events.RemoveAll(e => e.Id != null && e.Id.StartsWith("g:")); Store.Save("calendar", data); RefreshGoogleBtn(); googleStatus.Text = "Đã ngắt Google."; BuildAll(); });
+            weekLabel = UI.T("", 13, UI.Text);
+            googleBtn = UI.Ghost("", OnGoogle);
+            signOutBtn = UI.Ghost("Ngắt", delegate { GoogleAuth.SignOut(); data.Events.RemoveAll(e => e.Id != null && e.Id.StartsWith("g:")); Store.Save("calendar", data); RefreshGoogleBtn(); googleStatus.Text = "Đã ngắt Google."; BuildAll(); });
             googleStatus = UI.T("", 11, UI.Muted); googleStatus.Margin = new Thickness(8, 0, 0, 0);
             RefreshGoogleBtn();
-            var nav = UI.Row(
-                UI.IconBtn("", "Tuần trước", delegate { Shift(-7); }),
-                UI.Btn("Hôm nay", delegate { sel = DateTime.Today; weekStart = Monday(sel); SyncDate(); BuildAll(); }),
-                UI.IconBtn("", "Tuần sau", delegate { Shift(7); }),
-                weekLabel, googleBtn, signOutBtn, googleStatus);
+            weekLabel.Margin = new Thickness(6, 0, 6, 0);
+            var g = UI.Row(googleStatus, UI.Pad(googleBtn, 6), signOutBtn);
+            var nav = UI.Cols("auto,auto,auto,auto,*",
+                UI.IconBtn("\uE76B", "Tuần trước", delegate { Shift(-7); }), weekLabel,
+                UI.IconBtn("\uE76C", "Tuần sau", delegate { Shift(7); }),
+                UI.Ghost("Hôm nay", delegate { sel = DateTime.Today; weekStart = Monday(sel); SyncDate(); BuildAll(); }), g);
+            g.HorizontalAlignment = HorizontalAlignment.Right;
 
             var left = UI.Rows("auto,auto,auto,*", UI.Pad(nextText, 0, 0, 0, 4), nav, UI.Pad(strip, 0, 6, 0, 6), UI.Scroll(agenda));
             var right = UI.Pad(UI.Scroll(BuildSide()), 14, 0, 0, 0);
@@ -271,7 +275,7 @@ namespace Sill
 
         FrameworkElement BuildSide()
         {
-            var addEv = UI.Btn("+ Thêm sự kiện", delegate { evForm.Visibility = evForm.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; evErr.Text = ""; });
+            var addEv = UI.Btn("+ Sự kiện", delegate { evForm.Visibility = evForm.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; evErr.Text = ""; });
             addEv.HorizontalAlignment = HorizontalAlignment.Left;
             evTitle = UI.Input("Tên sự kiện"); evDate = UI.Input("dd/MM/yyyy"); evTime = UI.Input("Giờ HH:mm");
             evErr = UI.T("", 12, UI.Danger);
@@ -292,10 +296,10 @@ namespace Sill
             add.ToolTip = "Thêm nhắc việc"; System.Windows.Automation.AutomationProperties.SetName(add, "Thêm nhắc việc");
             remTitle.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { AddReminder(); e.Handled = true; } };
             var remRow2 = UI.Row(UI.Pad(remTime, 0), remWeekly);
-            remTime.Width = 100;
+            remTime.Width = 118;
             var remHead = UI.Cols("*,auto", remTitle, UI.Pad(add, 6));
 
-            var h = UI.T("NHẮC VIỆC", 11, UI.Muted); h.Margin = new Thickness(0, 14, 0, 6);
+            var h = UI.T("Nhắc việc", 14, UI.Text, true); h.Margin = new Thickness(0, 14, 0, 6);
             return UI.Col(addEv, evForm, h, remHead, UI.Pad(remRow2, 0, 6, 0, 4), remErr, remList);
         }
 
@@ -383,7 +387,8 @@ namespace Sill
                     });
                     del.Padding = new Thickness(4); del.MinHeight = 26; del.MinWidth = 26;
                     var row = UI.Cols("56,*,auto", time, UI.T(e2.Title, 13), del);
-                    row.Margin = new Thickness(2, 1, 6, 1);
+                    row.Margin = new Thickness(2, 1, 6, 1); row.Background = Brushes.Transparent;
+                    UI.RevealOnHover(row, del);
                     agenda.Children.Add(row);
                 }
             }
@@ -442,7 +447,10 @@ namespace Sill
                     data.Reminders.Remove(r); Store.Save("calendar", data); BuildReminders();
                 });
                 del.Padding = new Thickness(4); del.MinHeight = 26; del.MinWidth = 26;
-                remList.Children.Add(UI.Cols("*,auto", cb, del));
+                var line = UI.Cols("*,auto", cb, del);
+                line.Background = Brushes.Transparent;
+                UI.RevealOnHover(line, del);
+                remList.Children.Add(line);
             }
         }
 

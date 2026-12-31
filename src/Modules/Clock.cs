@@ -50,12 +50,13 @@ namespace Sill
         public override string Title { get { return "Clock"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 20; } }
+        public override string Keywords { get { return "đồng hồ giờ thế giới múi giờ"; } }
 
         public override FrameworkElement CreateView()
         {
             EnsureCfg();
 
-            bigTime = UI.T("--:--", 40, UI.Primary, true);
+            bigTime = UI.T("--:--", 44, UI.Text, true);
             dateText = UI.T("", 14, UI.Text);
             zoneText = UI.T("", 12, UI.Muted);
 
@@ -74,9 +75,19 @@ namespace Sill
             zoneBox.ItemsSource = TimeZoneInfo.GetSystemTimeZones();
             zoneBox.DisplayMemberPath = "DisplayName";
             labelBox = UI.Input("Tên hiển thị");
-            var addBtn = UI.Btn("+ Thêm", AddCity, true);
-            var addRow = UI.Cols("*,130,auto", zoneBox, labelBox, addBtn);
-            UI.Pad(addRow, 0, 8, 0, 0);
+            var addBtn = UI.Btn("Thêm", AddCity, true);
+            var form = UI.Cols("*,130,auto", zoneBox, UI.Pad(labelBox, 6, 0, 6), addBtn);
+            form.Visibility = Visibility.Collapsed;
+            Button toggle = null;
+            toggle = UI.Ghost("+ Thêm thành phố", delegate
+            {
+                bool show = form.Visibility != Visibility.Visible;
+                form.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                toggle.Content = show ? "Xong" : "+ Thêm thành phố";
+            });
+            toggle.HorizontalAlignment = HorizontalAlignment.Left; toggle.Margin = new Thickness(-13, 0, 0, 0);   // text lines up with the list
+            var addRow = UI.Col(form, toggle);
+            UI.Pad(addRow, 0, 6, 0, 0);
 
             var body = new DockPanel();
             DockPanel.SetDock(addRow, Dock.Bottom);
@@ -110,7 +121,7 @@ namespace Sill
             EnsureCfg();
             DateTime now = DateTime.Now;
             return UI.Col(
-                UI.T(TimeText(now, false), 28, UI.Primary, true),
+                UI.T(TimeText(now, false), 32, UI.Text, true),
                 UI.T(now.ToString("dddd, d MMMM", Vi), 12, UI.Muted));
         }
 
@@ -206,17 +217,19 @@ namespace Sill
                 var name = UI.Col(UI.T(item.Label, 13, UI.Text), UI.T("", 11, UI.Muted));
                 var diff = (TextBlock)((StackPanel)name).Children[1];
                 var time = UI.T("", 18, UI.Text, true);
-                time.Margin = new Thickness(8, 0, 8, 0);
+                time.Margin = new Thickness(8, 0, 2, 0);
                 var rm = UI.IconBtn("", "Xóa", delegate
                 {
                     cfg.World.Remove(item);
                     SaveAndBuild();
                 });
-                var row = UI.Cols("*,auto,auto", name, time, rm);
+                var row = UI.Cols("*,auto,auto", name, rm, time);
+                UI.RevealOnHover(row, rm);
+                row.Background = System.Windows.Media.Brushes.Transparent;   // hover works on the gaps too
                 worldList.Children.Add(new Border
                 {
-                    Background = UI.Card2, CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(10, 6, 4, 6), Margin = new Thickness(0, 0, 0, 6), Child = row
+                    BorderBrush = UI.Line, BorderThickness = new Thickness(0, worldList.Children.Count == 0 ? 0 : 1, 0, 0),
+                    Padding = new Thickness(0, 5, 0, 5), Child = row
                 });
                 rows.Add(new WorldRow { Tz = tz, Time = time, Diff = diff });
             }

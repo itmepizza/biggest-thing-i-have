@@ -343,6 +343,7 @@ namespace Sill
         public override string Title { get { return "System"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 10; } }
+        public override string Keywords { get { return "hệ thống cpu ram gpu mạng pin âm lượng"; } }
 
         // ---------- shared lifecycle (System tab + Home tile) ----------
         void EnsureTimer()
