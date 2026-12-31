@@ -38,6 +38,8 @@ namespace Sill
         public override string Icon { get { return ""; } }
         public override string Subtitle { get { return cfg.City ?? ""; } }
         public override int Order { get { return 50; } }
+        public override string Keywords { get { return "thời tiết dự báo nhiệt độ"; } }
+        public override bool HomeEmpty { get { return cfg.City == null; } }
 
         public override void Start() { cfg = Store.Load<Data>("weather"); }
 
@@ -222,14 +224,14 @@ namespace Sill
             string st = loading ? "Đang tải…" : (offline && hasData ? "Đang dùng dữ liệu cũ" : "");
             var left = UI.Row(UI.T(cfg.City, 16, UI.Text, true),
                 UI.Pad(UI.T(st, 12, offline ? UI.Accent : UI.Muted), 10));
-            var c = UI.Btn("°C", () => SetUnit(false), !cfg.F);
-            var f = UI.Btn("°F", () => SetUnit(true), cfg.F);
-            f.Margin = new Thickness(4, 0, 0, 0);
-            var change = UI.Btn("Đổi thành phố", ShowSearch);
+            var c = UI.Btn("°C", () => SetUnit(false));
+            var f = UI.Btn("°F", () => SetUnit(true));
+            var unit = UI.Segment(c, f); UI.Mark(c, !cfg.F); UI.Mark(f, cfg.F);
+            var change = UI.Ghost("Đổi thành phố", ShowSearch);
             change.Margin = new Thickness(8, 0, 0, 0);
             var rf = UI.IconBtn("", "Làm mới", () => Refresh(true));
             rf.Margin = new Thickness(4, 0, 0, 0);
-            var right = UI.Row(c, f, change, rf);
+            var right = UI.Row(change, rf, UI.Pad(unit, 8));
             var g = UI.Cols("*,auto", left, right);
             g.Margin = new Thickness(2, 0, 2, 8);
             return g;
@@ -428,9 +430,10 @@ namespace Sill
                 line.Children.Add(cancel);
             }
             var inner = UI.Col(UI.T("Chọn thành phố", 15, UI.Text, true), UI.Pad(line, 0, 8), searchStatus, results);
-            inner.MaxWidth = 520;
-            inner.HorizontalAlignment = HorizontalAlignment.Left;
-            body.Child = UI.CardBox(inner);
+            inner.Width = 400;
+            inner.Margin = new Thickness(0, 28, 0, 0);
+            inner.HorizontalAlignment = HorizontalAlignment.Center;
+            body.Child = UI.Scroll(inner);
         }
 
         async void Search()

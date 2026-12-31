@@ -33,6 +33,8 @@ namespace Sill
         public override string Icon { get { return ""; } }
         public override string Subtitle { get { return "Ghi chú & checklist"; } }
         public override int Order { get { return 70; } }
+        public override string Keywords { get { return "ghi chú checklist việc cần làm"; } }
+        public override bool HomeEmpty { get { Ensure(); return data.Notes.Count == 0; } }
 
         void Ensure()
         {
@@ -67,12 +69,12 @@ namespace Sill
             search = UI.Input("Tìm ghi chú...");
             search.TextChanged += delegate { RefreshList(); };
 
-            var addText = UI.Btn("+ Ghi chú", delegate { NewNote(0); }, true);
-            var addCheck = UI.Btn("+ Checklist", delegate { NewNote(1); });
-            addText.ToolTip = "Thêm ghi chú văn bản"; addCheck.ToolTip = "Thêm checklist";
-            var top = UI.Cols("*,*", addText, UI.Pad(addCheck, 6));
+            var add = UI.MenuBtn("+ Mới", true,
+                "Ghi chú", new Action(delegate { NewNote(0); }),
+                "Checklist", new Action(delegate { NewNote(1); }));
+            var top = UI.Cols("*,auto", search, UI.Pad(add, 6));
 
-            var left = UI.Rows("auto,auto,*", top, UI.Pad(search, 0, 8, 0, 8), UI.Scroll(listPanel));
+            var left = UI.Rows("auto,*", UI.Pad(top, 0, 0, 0, 8), UI.Scroll(listPanel));
             var right = new Border { Padding = new Thickness(14, 0, 0, 0), Child = editorHost };
 
             var sorted = Sorted(null);
@@ -166,7 +168,7 @@ namespace Sill
             if (items.Count == 0)
             {
                 bool searching = search != null && !string.IsNullOrWhiteSpace(search.Text);
-                var e = UI.T(searching ? "Không tìm thấy." : "Chưa có ghi chú. Bấm + để tạo.", 12, UI.Muted);
+                var e = UI.T(searching ? "Không tìm thấy." : "Chưa có ghi chú. Bấm + Mới để tạo.", 12, UI.Muted);
                 e.TextWrapping = TextWrapping.Wrap; e.Margin = new Thickness(4, 8, 4, 0);
                 listPanel.Children.Add(e);
                 return;
@@ -222,18 +224,18 @@ namespace Sill
         {
             if (cur == null) return;
             var note = cur;
-            var pin = UI.Btn(note.Pinned ? "Bỏ ghim" : "Ghim", delegate
+            var pin = UI.Ghost(note.Pinned ? "Bỏ ghim" : "Ghim", delegate
             {
                 note.Pinned = !note.Pinned; Touch(); Flush(); BuildToolbar();
             });
             pin.ToolTip = "Ghim lên đầu danh sách";
-            var copy = UI.Btn("Chép", delegate { CopyNote(note); });
+            var copy = UI.Ghost("Chép", delegate { CopyNote(note); });
             copy.ToolTip = "Chép nội dung dạng văn bản";
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(pin); copy.Margin = new Thickness(6, 0, 0, 0); row.Children.Add(copy);
             if (!confirmDel)
             {
-                var del = UI.Btn("Xóa", delegate { confirmDel = true; BuildToolbar(); });
+                var del = UI.Ghost("Xóa", delegate { confirmDel = true; BuildToolbar(); });
                 del.Margin = new Thickness(6, 0, 0, 0); del.Foreground = UI.Danger;
                 row.Children.Add(del);
             }
@@ -242,7 +244,7 @@ namespace Sill
                 var q = UI.T("Xóa ghi chú này?", 12, UI.Danger); q.Margin = new Thickness(12, 0, 6, 0);
                 var yes = UI.Btn("Xóa luôn", delegate { DeleteNote(note); });
                 yes.Background = UI.Danger; yes.Foreground = UI.OnPrimary;
-                var no = UI.Btn("Hủy", delegate { confirmDel = false; BuildToolbar(); });
+                var no = UI.Ghost("Hủy", delegate { confirmDel = false; BuildToolbar(); });
                 no.Margin = new Thickness(6, 0, 0, 0);
                 row.Children.Add(q); row.Children.Add(yes); row.Children.Add(no);
             }
@@ -298,9 +300,9 @@ namespace Sill
             foreach (var item in note.Items)
             {
                 var it = item;
-                var cb = new CheckBox { IsChecked = it.Done, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 8, 0) };
+                var cb = new CheckBox { IsChecked = it.Done, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) };
                 var tb = UI.Input("Việc cần làm");
-                tb.Background = Brushes.Transparent; tb.Text = it.Text ?? "";
+                tb.Background = Brushes.Transparent; tb.Padding = new Thickness(4, 6, 4, 6); tb.Text = it.Text ?? "";
                 ApplyDone(tb, it.Done);
                 cb.ToolTip = "Đánh dấu xong";
                 cb.Click += delegate { it.Done = cb.IsChecked == true; ApplyDone(tb, it.Done); Touch(); };

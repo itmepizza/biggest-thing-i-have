@@ -113,6 +113,8 @@ namespace Sill
         public override string Title { get { return "Music"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 15; } }
+        public override string Keywords { get { return "nhạc bài hát lời spotify youtube"; } }
+        public override bool HomeEmpty { get { return !has; } }
         public override string Subtitle { get { return has ? (playing ? "Đang phát" : "Tạm dừng") : ""; } }
 
         public override void OnShow()

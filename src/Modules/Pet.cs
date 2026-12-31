@@ -55,6 +55,7 @@ namespace Sill
         public override string Title { get { return "Pet"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 170; } }
+        public override string Keywords { get { return "thú cưng bạn nhỏ"; } }
 
         public override FrameworkElement CreateView()
         {
@@ -115,6 +116,7 @@ namespace Sill
 
             moodText = UI.T(Mood(DateTime.Now), 13, UI.Text);
             var hello = UI.Btn("Chào trên notch", delegate { App.Notch.Flash(DisplayName() + " chào bạn!", 3, UI.Primary); }, true);
+            hello.HorizontalAlignment = HorizontalAlignment.Left;
 
             var right = UI.CardBox(UI.Col(
                 UI.T("Tên", 11, UI.Muted),
@@ -146,7 +148,7 @@ namespace Sill
         public override FrameworkElement HomeTile()
         {
             EnsureCfg();
-            return UI.Col(UI.T(DisplayName(), 20, UI.Primary, true), UI.T(Mood(DateTime.Now), 12, UI.Muted));
+            return UI.Col(UI.T(DisplayName(), 20, UI.Text, true), UI.T(Mood(DateTime.Now), 12, UI.Muted));
         }
 
         void Tick()

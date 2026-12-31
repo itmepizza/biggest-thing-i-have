@@ -17,21 +17,25 @@ namespace Sill
     // so only the pill (idle) or the panel (open) ever takes the mouse.
     public class NotchWindow : Window
     {
-        const double W = 840, H = 400;
+        const double W = 840, H = 360, PanelH = 348;
         const double ExpW = 340, ExpH = 26;
         const double RestScaleX = 0.75, RestScaleY = 0.90, RestOpacity = 0.85, RestH = 6.0;
         const double RestSlideY = RestH - ExpH * RestScaleY;   // -17.4
 
         readonly List<Module> mods;
         readonly Dictionary<Module, FrameworkElement> views = new Dictionary<Module, FrameworkElement>();
-        readonly Dictionary<Module, Button> tabs = new Dictionary<Module, Button>();
+        // Top bar: Home + the user's pinned tools + "all tools". Every tool owns a tab; only those (and the open one) are visible.
+        class Tab { public Button Btn; public TextBlock Icon, Label; }
+        readonly Dictionary<Module, Tab> tabs = new Dictionary<Module, Tab>();
+        Tab allTab; Launcher launcher; bool launcherOpen;
+        Button pinBtn;
         class LiveItem { public string Key, Text; public Brush Color; }
         readonly List<LiveItem> live = new List<LiveItem>();
         readonly Border pill, panel, peekHit;
         readonly ScaleTransform pillScale = new ScaleTransform(RestScaleX, RestScaleY);
         readonly TranslateTransform pillSlide = new TranslateTransform(0, RestSlideY);   // Dynamic Island slide: resting value sits above the top edge
         readonly SolidColorBrush pillBg = new SolidColorBrush(Color.FromRgb(0, 0, 0));   // #000000 solid black (animated/synced to UI.Bg below)
-        readonly TextBlock pillText, pillRight, title, subtitle;   // pill: left = music and the rest, right = timer
+        readonly TextBlock pillText, pillRight, subtitle;   // pill: left = music and the rest, right = timer
         readonly Grid pillRow;
         readonly Border pillTextClip;
         readonly TranslateTransform pillTextShift = new TranslateTransform(0, 0);
@@ -43,7 +47,7 @@ namespace Sill
         string _lastRightKey = "";
         readonly ContentControl host = new ContentControl();
         readonly DispatcherTimer watch, flashTimer, collapseTimer;
-        Module current; bool open, pinned, closing, edgeExpanded; int misses;
+        Module current; bool open, _pinned, closing, edgeExpanded; int misses;
         bool _introPlayed, _isIntroRunning, _introDone;
         bool _isExpandRunning;
         Stopwatch _expWatch = new Stopwatch();
@@ -76,6 +80,18 @@ namespace Sill
         private double _idlePillSlideY = RestSlideY;
         private double _idlePillOpacity = RestOpacity;
 
+        bool pinned
+        {
+            get { return _pinned; }
+            set
+            {
+                _pinned = value;
+                if (pinBtn == null) return;
+                ((TextBlock)pinBtn.Content).Text = value ? "\uE841" : "\uE718";
+                ((TextBlock)pinBtn.Content).Foreground = value ? UI.Primary : UI.Muted;
+            }
+        }
+
         public bool IsOpen { get { return open; } }
         public bool HoldOpen;   // a module sets this while it must not auto-close (e.g. a dialog is up)
         public bool SuppressEscape;   // settings hotkey capture swallows Esc so it does not close the panel
@@ -90,7 +106,7 @@ namespace Sill
             Topmost = true; ShowInTaskbar = false; ResizeMode = ResizeMode.NoResize; ShowActivated = false;
             Width = W; Height = H; Top = 0; Left = (SystemParameters.PrimaryScreenWidth - W) / 2;
             FontFamily = UI.Font; Foreground = UI.Text; UseLayoutRounding = true;
-            TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+            TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
 
             pillText = UI.T("", 12);
             pillText.TextWrapping = TextWrapping.NoWrap;
@@ -147,35 +163,43 @@ namespace Sill
                 pill.Opacity = 0.0;
             }
 
-            title = UI.T("", 15, null, true);
-            subtitle = UI.Pad(UI.T("", 13, UI.Muted), 10);
-            var brand = UI.Logo(20);
-            brand.Margin = new Thickness(0, 0, 8, 0);
-            var head = new DockPanel { Margin = new Thickness(16, 8, 10, 4), LastChildFill = false };
-            var right = UI.Row(UI.IconBtn("", "Ghim mở", delegate { pinned = !pinned; }),
-                               UI.IconBtn("", "Đóng (Esc)", Close2));
-            DockPanel.SetDock(right, Dock.Right);
-            head.Children.Add(right); head.Children.Add(brand); head.Children.Add(title); head.Children.Add(subtitle);
+            subtitle = UI.T("", 12, UI.Muted);
+            var brand = UI.Logo(18);
+            brand.Margin = new Thickness(2, 0, 10, 0);
+            pinBtn = UI.IconBtn("\uE718", "Ghim mở", delegate { pinned = !pinned; });
+            var closeBtn = UI.IconBtn("", "Đóng (Esc)", Close2);
+            ((TextBlock)closeBtn.Content).FontSize = 12;
+            ((TextBlock)closeBtn.Content).Foreground = UI.Muted;
+            pinned = false;
 
-            var dock = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+            var nav = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var m in mods)
             {
                 var mod = m;
-                var b = UI.IconBtn(m.Icon, m.Title, delegate { Select(mod); });
-                b.Margin = new Thickness(2, 0, 2, 0); b.MinWidth = 36; b.MinHeight = 36;
-                tabs[m] = b; dock.Children.Add(b);
+                tabs[m] = MakeTab(m.Icon, m.Title, m.Title, delegate { Select(mod); });
+                nav.Children.Add(tabs[m].Btn);
             }
-            var dockBar = new Border { BorderBrush = UI.Line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 5, 0, 7), Child = dock };
+            allTab = MakeTab("\uF0E2", "Tất cả", "Tất cả công cụ (Ctrl+K)", ShowLauncher);
+            nav.Children.Add(allTab.Btn);
+            launcher = new Launcher(mods, Select);
+            SettingsTool.Changed += PaintTabs;
+            PaintTabs();
 
-            host.Margin = new Thickness(14, 0, 14, 8); host.Focusable = false;
+            var head = UI.Cols("auto,auto,*,auto,auto", brand, nav, subtitle, pinBtn, closeBtn);
+            subtitle.HorizontalAlignment = HorizontalAlignment.Right;
+            subtitle.Margin = new Thickness(12, 0, 8, 0);
+            head.Margin = new Thickness(14, 8, 10, 8);
+
+            host.Margin = new Thickness(14, 0, 14, 14); host.Focusable = false;
             host.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             host.VerticalContentAlignment = VerticalAlignment.Stretch;
-            var grid = UI.Rows("auto,*,auto", head, host, dockBar);
+            var grid = UI.Rows("auto,*", head, host);
             panel = new Border
             {
-                Background = UI.Bg, CornerRadius = new CornerRadius(0, 0, 20, 20), Child = grid, Visibility = Visibility.Collapsed,
+                Background = UI.Bg, CornerRadius = new CornerRadius(0, 0, 24, 24), Child = grid,
+                BorderBrush = UI.Line, BorderThickness = new Thickness(1, 0, 1, 1), Visibility = Visibility.Collapsed,
                 VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center,
-                Width = W, Height = H - 12, RenderTransform = _panelOpenScale,
+                Width = W, Height = PanelH, RenderTransform = _panelOpenScale,
                 RenderTransformOrigin = new Point(0.5, 0.0), Opacity = 0, ClipToBounds = true
             };
             // Transparent hover/click strip around the slim bar: alpha must stay >= 1 or WPF makes it click-through.
@@ -212,7 +236,15 @@ namespace Sill
             var fs = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
             fs.Tick += delegate { if (!open && !closing) ShowIdlePill(); };
             fs.Start();
-            PreviewKeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Escape && !SuppressEscape) Close2(); };
+            PreviewKeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Key == Key.Escape && !SuppressEscape)
+                {
+                    if (launcherOpen && current != null) Select(current); else Close2();   // Esc in "all tools" goes back first
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !SuppressEscape) { ShowLauncher(); e.Handled = true; }
+            };
             SourceInitialized += delegate { HookWindow(); };
             ContentRendered += delegate { ScheduleIntro(); };
         }
@@ -257,7 +289,7 @@ namespace Sill
             panel.IsHitTestVisible = true;
 
             // 4. Nạp nội dung TRƯỚC rồi mới đo kích thước thật của panel
-            if (current == null) Select(mods.FirstOrDefault()); else Shown(current);
+            if (current == null) Select(mods.FirstOrDefault()); else if (launcherOpen) Select(current); else Shown(current);
             panel.UpdateLayout();
 
             double homeW = panel.ActualWidth > 0
@@ -265,7 +297,7 @@ namespace Sill
                 : (double.IsNaN(panel.Width) ? W : panel.Width);
             double homeH = panel.ActualHeight > 0
                 ? panel.ActualHeight
-                : (double.IsNaN(panel.Height) ? (H - 12) : panel.Height);
+                : (double.IsNaN(panel.Height) ? PanelH : panel.Height);
 
             double startSX = Math.Max(0.05, Math.Min(1.0, pillW / homeW));
             double startSY = Math.Max(0.03, Math.Min(1.0, pillH / homeH));
@@ -282,7 +314,7 @@ namespace Sill
             int mySeq = ++_openSeq;
             open = false; pinned = false; closing = true; watch.Stop();
             collapseTimer.Stop();
-            if (current != null) Safe(current.OnHide);
+            if (current != null && !launcherOpen) Safe(current.OnHide);
 
             // Dừng lò xo mở nếu bấm đóng giữa chừng
             if (_isPanelOpening)
@@ -320,7 +352,7 @@ namespace Sill
                 : (double.IsNaN(panel.Width) ? W : panel.Width);
             double homeH = panel.ActualHeight > 0
                 ? panel.ActualHeight
-                : (double.IsNaN(panel.Height) ? (H - 12) : panel.Height);
+                : (double.IsNaN(panel.Height) ? PanelH : panel.Height);
 
             // Kích thước thực của thanh pill ban đầu (tính cả Scale và SlideY)
             bool keepExpanded = HasLiveActivity();
@@ -991,8 +1023,8 @@ namespace Sill
         public void Select(Module m)
         {
             if (m == null) return;
-            if (current != null && current != m) Safe(current.OnHide);
-            current = m;
+            if (current != null && current != m && !launcherOpen) Safe(current.OnHide);
+            current = m; launcherOpen = false;
             FrameworkElement v;
             if (!views.TryGetValue(m, out v))
             {
@@ -1001,13 +1033,53 @@ namespace Sill
                 views[m] = v;
             }
             host.Content = v;
-            foreach (var t in tabs) { t.Value.Background = t.Key == m ? UI.Card2 : Brushes.Transparent; ((TextBlock)t.Value.Content).Foreground = t.Key == m ? UI.Primary : UI.Muted; }
+            PaintTabs();
             Shown(m);
+        }
+
+        static Tab MakeTab(string glyph, string text, string tip, Action click)
+        {
+            var t = new Tab { Icon = UI.Icon(glyph, 15, UI.Muted), Label = UI.Pad(UI.T(text, 13), 8, 0, 2) };
+            t.Btn = UI.Btn("", click);
+            t.Btn.Content = UI.Row(t.Icon, t.Label);
+            t.Btn.ToolTip = tip; t.Btn.Padding = new Thickness(10, 6, 10, 6); t.Btn.Margin = new Thickness(0, 0, 2, 0);
+            System.Windows.Automation.AutomationProperties.SetName(t.Btn, tip);
+            return t;
+        }
+
+        void PaintTabs()
+        {
+            foreach (var t in tabs)
+            {
+                bool on = t.Key == current && !launcherOpen;
+                Paint(t.Value, on);
+                t.Value.Btn.Visibility = on || t.Key.Order == 0 || SettingsTool.IsPinned(t.Key.Title) ? Visibility.Visible : Visibility.Collapsed;
+            }
+            Paint(allTab, launcherOpen);
+        }
+
+        // The open tab carries its name; the others are icons with a tooltip.
+        static void Paint(Tab t, bool on)
+        {
+            t.Btn.Background = on ? UI.Card2 : Brushes.Transparent;
+            t.Icon.Foreground = on ? UI.Text : UI.Muted;
+            t.Label.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        void ShowLauncher()
+        {
+            if (launcherOpen) { if (current != null) Select(current); return; }
+            if (current != null) Safe(current.OnHide);
+            launcherOpen = true;
+            host.Content = launcher.View;
+            subtitle.Text = "";
+            PaintTabs();
+            launcher.Show();
         }
 
         public void Select(string moduleTitle) { Select(mods.FirstOrDefault(x => x.Title == moduleTitle)); }
 
-        void Shown(Module m) { title.Text = m.Title; Safe(m.OnShow); subtitle.Text = m.Subtitle; }
+        void Shown(Module m) { Safe(m.OnShow); subtitle.Text = m.Subtitle; }
 
         static void Safe(Action a) { try { a(); } catch (Exception e) { Store.Log(e); } }
 

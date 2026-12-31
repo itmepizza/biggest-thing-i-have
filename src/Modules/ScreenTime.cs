@@ -44,6 +44,7 @@ namespace Sill
         public override string Title { get { return "Screen Time"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 130; } }
+        public override string Keywords { get { return "thời gian dùng máy màn hình"; } }
 
         static string Key(DateTime d) { return d.ToString("yyyy-MM-dd"); }
 
@@ -172,7 +173,7 @@ namespace Sill
                 UI.T("Giới hạn mỗi ngày", 11, UI.Muted),
                 UI.Pad(UI.Row(limitBox, setBtn), 0, 4)), "Hôm nay");
 
-            chart = new Canvas { Width = 230, Height = 170, ClipToBounds = true };
+            chart = new Canvas { Width = 218, Height = 170, ClipToBounds = true };
             tAvg = UI.T("", 11, UI.Muted);
             var chartCard = UI.CardBox(UI.Col(tAvg, chart), "7 ngày");
 
@@ -181,7 +182,6 @@ namespace Sill
 
             var g = UI.Cols("210,262,*", todayCard, chartCard, listCard);
             chartCard.Margin = new Thickness(8, 0, 8, 0);
-            g.Height = 266;
             Render();
             return g;
         }

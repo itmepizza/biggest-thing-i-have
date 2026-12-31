@@ -46,6 +46,7 @@ namespace Sill
         public override string Icon { get { return "\uE71B"; } }
         public override string Subtitle { get { return "Tìm nhanh, link, ứng dụng & thư mục"; } }
         public override int Order { get { return 110; } }
+        public override string Keywords { get { return "liên kết tìm kiếm ứng dụng thư mục google"; } }
 
         void Ensure()
         {
@@ -182,28 +183,21 @@ namespace Sill
             box = UI.Input("Tìm hoặc dán link rồi Enter...");
             box.KeyDown += delegate(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { Go(); e.Handled = true; } };
 
-            var chipRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
             for (int i = 0; i < chips.Length; i++)
             {
                 int k = i;
                 chips[i] = UI.Btn(EngNames[i], delegate { engine = k; StyleChips(); box.Focus(); });
-                chips[i].Margin = new Thickness(0, 0, 4, 0); chips[i].Padding = new Thickness(10, 5, 10, 5);
-                chipRow.Children.Add(chips[i]);
             }
             StyleChips();
-            var top = UI.Cols("*,auto", box, chipRow);
+            var top = UI.Cols("*,auto", box, UI.Pad(UI.Segment(chips), 8));
 
-            var addBtn = UI.Btn("+ Thêm link", delegate { ToggleForm(true); });
-            var appBtn = UI.Btn("+ Ứng dụng", PickApp);
-            var folderBtn = UI.Btn("+ Thư mục", PickFolder);
-            addBtn.Padding = appBtn.Padding = folderBtn.Padding = new Thickness(10, 5, 10, 5);
-            addBtn.ToolTip = "Lưu link web (chỉ http/https)";
-            appBtn.ToolTip = "Thêm ứng dụng hoặc lối tắt";
-            folderBtn.ToolTip = "Thêm thư mục";
+            var addBtn = UI.MenuBtn("+ Thêm", false,
+                "Link web", new Action(delegate { ToggleForm(true); }),
+                "Ứng dụng", new Action(PickApp),
+                "Thư mục", new Action(PickFolder));
             clipBtn = UI.Btn("Lưu link vừa chép", SaveClip, true);
             clipBtn.Margin = new Thickness(6, 0, 0, 0); clipBtn.Visibility = Visibility.Collapsed;
-            var bar = UI.Row(UI.T("ĐÃ LƯU", 11, UI.Muted), UI.Pad(addBtn, 12),
-                UI.Pad(appBtn, 6), UI.Pad(folderBtn, 6), clipBtn);
+            var bar = UI.Cols("*,auto,auto", UI.T("Đã lưu", 14, UI.Text, true), clipBtn, UI.Pad(addBtn, 6));
 
             titleBox = UI.Input("Tên (tuỳ chọn)"); urlBox = UI.Input("https://...");
             formErr = UI.T("", 12, UI.Danger);
@@ -248,8 +242,7 @@ namespace Sill
             for (int i = 0; i < chips.Length; i++)
             {
                 bool on = i == engine;
-                chips[i].Background = on ? UI.Primary : UI.Card2;
-                chips[i].Foreground = on ? UI.OnPrimary : UI.Text;
+                UI.Mark(chips[i], on);
             }
         }
 
@@ -424,7 +417,7 @@ namespace Sill
             cards.Children.Clear();
             if (data.Items.Count == 0)
             {
-                var empty = UI.T("Chưa lưu gì. Bấm \"+ Thêm link\", \"+ Ứng dụng\" hoặc \"+ Thư mục\", hoặc chép một link rồi mở lại tab.", 12, UI.Muted);
+                var empty = UI.T("Chưa lưu gì. Bấm \"+ Thêm\" hoặc chép một link rồi mở lại tab.", 12, UI.Muted);
                 empty.TextWrapping = TextWrapping.Wrap;
                 cards.Children.Add(empty);
                 return;
@@ -498,6 +491,7 @@ namespace Sill
                 Width = 184, Background = UI.Card, CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 6, 2, 6),
                 Margin = new Thickness(0, 0, 8, 8), Child = UI.Cols("*,auto", click, rm)
             };
+            UI.RevealOnHover(card, rm);
             cards.Children.Add(card);
         }
     }

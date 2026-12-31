@@ -67,6 +67,7 @@ namespace Sill
         public override string Title { get { return "Units"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 100; } }
+        public override string Keywords { get { return "đổi đơn vị tiền tệ tỷ giá"; } }
 
         public UnitsTool()
         {
@@ -119,12 +120,12 @@ namespace Sill
             others = UI.Row();
 
             var swap = UI.IconBtn("", "Đổi chiều", Swap);
-            swap.HorizontalAlignment = HorizontalAlignment.Left;
+            swap.HorizontalAlignment = HorizontalAlignment.Right;
             var copy = UI.Btn("Chép", CopyResult);
-            copy.MinWidth = 70;
+            copy.Margin = new Thickness(8, 0, 0, 0);
 
-            var rowFrom = UI.Cols("44,*,150,76", UI.T("Từ", 13, UI.Muted), input, fromBox, null);
-            var rowSwap = UI.Cols("44,*,150,76", null, swap, null, null);
+            var rowFrom = UI.Cols("44,*,150,76", UI.T("Từ", 13, UI.Muted), UI.Pad(input, 0, 0, 8), fromBox, null);
+            var rowSwap = UI.Cols("44,*,150,76", null, null, UI.Pad(swap, 0, 4, 59, 4), null);
             var rowTo = UI.Cols("44,*,150,76", UI.T("Sang", 13, UI.Muted), result, toBox, copy);
 
             var right = UI.CardBox(UI.Scroll(UI.Col(

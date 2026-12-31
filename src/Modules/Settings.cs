@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,6 +17,7 @@ namespace Sill
         public class Data
         {
             public List<string> Off = new List<string>();
+            public List<string> Pinned = DefaultPinned();   // tools on the top bar; Home is always there
             public string Accent = "teal";
             public string Motion = "balanced";
             public string Hotkey = Sill.Hotkey.Default;
@@ -41,6 +43,24 @@ namespace Sill
                 if (current == null) Load();
                 return current;
             }
+        }
+
+        public const int MaxPinned = 5;
+
+        static List<string> DefaultPinned() { return new List<string> { "Music", "Timers", "Clipboard", "Notes" }; }
+
+        public static bool IsPinned(string title) { return Current.Pinned.Contains(title); }
+
+        // false = the bar is full
+        public static bool TogglePinned(string title)
+        {
+            if (!Current.Pinned.Remove(title))
+            {
+                if (Current.Pinned.Count >= MaxPinned) return false;
+                Current.Pinned.Add(title);
+            }
+            Save();
+            return true;
         }
 
         static List<string> DefaultExcludes()
@@ -69,6 +89,7 @@ namespace Sill
             var d = Store.Load<Data>("settings");
             if (d.Off == null) d.Off = new List<string>();
             d.Off = CleanTitles(d.Off);
+            d.Pinned = d.Pinned == null ? DefaultPinned() : CleanTitles(d.Pinned).Take(MaxPinned).ToList();
             d.Accent = UI.NormalizeAccent(d.Accent);
             d.Motion = UI.NormalizeMotion(d.Motion);
             string canon;
@@ -152,6 +173,7 @@ namespace Sill
         public override string Title { get { return "Settings"; } }
         public override string Icon { get { return ""; } }
         public override int Order { get { return 999; } }
+        public override string Keywords { get { return "cài đặt tùy chỉnh màu phím tắt"; } }
 
         // ---------- view state ----------
 
@@ -180,10 +202,8 @@ namespace Sill
             {
                 var key = CatKeys[i];
                 var b = UI.Btn(CatLabels[i], null);
-                b.Margin = new Thickness(0, 0, 0, 4);
-                b.Padding = new Thickness(8, 5, 8, 5);
-                b.FontSize = 12;
-                b.HorizontalAlignment = HorizontalAlignment.Stretch;
+                b.Margin = new Thickness(0, 0, 0, 2);
+                b.HorizontalContentAlignment = HorizontalAlignment.Left;
                 b.Tag = key;
                 b.Click += delegate
                 {
@@ -254,7 +274,7 @@ namespace Sill
             {
                 bool on = !searching && (string)navBtns[i].Tag == category;
                 navBtns[i].Background = on ? UI.Card2 : Brushes.Transparent;
-                navBtns[i].Foreground = on ? UI.Primary : UI.Muted;
+                navBtns[i].Foreground = on ? UI.Text : UI.Muted;
             }
             UpdateRestart();
         }
@@ -337,7 +357,7 @@ namespace Sill
 
         FrameworkElement BuildStartup()
         {
-            var auto = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
+            var auto = UI.Switch();
             System.Windows.Automation.AutomationProperties.SetName(auto, "Khởi động cùng Windows");
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) auto.IsChecked = k != null && k.GetValue("Sill") != null;
             bool reverting = false;
@@ -496,7 +516,7 @@ namespace Sill
 
         FrameworkElement BuildClipPaused()
         {
-            var c = new CheckBox { IsChecked = Current.ClipPaused, VerticalAlignment = VerticalAlignment.Center };
+            var c = UI.Switch(); c.IsChecked = Current.ClipPaused;
             System.Windows.Automation.AutomationProperties.SetName(c, "Tạm dừng ghi clipboard");
             RoutedEventHandler sync = delegate
             {
@@ -619,11 +639,9 @@ namespace Sill
 
         FrameworkElement BuildModuleCheck(string title)
         {
-            var c = new CheckBox
-            {
-                Content = title, Width = 154, Margin = new Thickness(0, 0, 4, 10),
-                IsChecked = !Current.Off.Contains(title)
-            };
+            var c = UI.Switch();
+            c.Content = title; c.Width = 186; c.Margin = new Thickness(0, 0, 28, 12);
+            c.IsChecked = !Current.Off.Contains(title);
             RoutedEventHandler sync = delegate
             {
                 Current.Off.Remove(title);
@@ -746,7 +764,7 @@ namespace Sill
                     }
                     first = false;
                     var stack = new StackPanel();
-                    var cat = UI.T(CatName(e.Category).ToUpperInvariant(), 10, UI.Muted);
+                    var cat = UI.T(CatName(e.Category), 11, UI.Muted);
                     cat.Margin = new Thickness(0, 0, 0, 2);
                     stack.Children.Add(cat);
                     stack.Children.Add(BuildRow(e, true));
